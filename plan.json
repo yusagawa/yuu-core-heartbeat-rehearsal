@@ -1,0 +1,13 @@
+{
+  "note": "CORE-004 リハーサル用の計画。本番ではない。合成物のみ。時刻は日本時間(JST, UTC+9)。日付は候補で、配置の承認のときに決め直す(tools/make_rehearsal_plan.py)。",
+  "label": "REHEARSAL",
+  "expected_repo": "yuu-core-heartbeat-rehearsal",
+  "runs": 3,
+  "planned_jst": [
+    "2026-12-10T20:00:00+09:00",
+    "2026-12-10T20:30:00+09:00",
+    "2026-12-10T21:00:00+09:00"
+  ],
+  "tolerance_minutes": 10,
+  "delay_upper_hours": 1
+}
