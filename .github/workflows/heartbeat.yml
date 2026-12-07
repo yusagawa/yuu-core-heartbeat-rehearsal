@@ -1,0 +1,55 @@
+# CORE-004 第1実証【リハーサル用】yuu-core-heartbeat-rehearsal。本番ではない。合成物のみ・AI の資格情報なし。
+# 本番(Ver1.0)との差: 起動は手動(workflow_dispatch)が主。定時起動(cron)は入れていない。
+# 手動起動は、画面の「Run workflow」で行う。計画の窓(plan.json の時刻 ±許容)に合わせて押す。
+# 権限は本番と同じ最小権限: 既定は権限なし、contents: write は追記ジョブだけ。
+#
+# 配置先: .github/workflows/heartbeat.yml(最後に置く。置いた時点で check が 1 回走る)
+name: heartbeat-rehearsal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  check:
+    # 配置・変更の直後の読み取り専用の確認。追記しない。
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Clone (read only) and check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch "${GITHUB_REF_NAME}" "https://x-access-token:${GITHUB_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" work
+          cd work
+          python3 github_connector.py --check
+
+  heartbeat:
+    # 手動起動(3 回で自分から追記をやめる)。この権限(contents: write)はこのジョブだけ。
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: heartbeat-append
+      cancel-in-progress: false
+    steps:
+      - name: Record job start time (runner clock, UTC)
+        run: echo "HB_JOB_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - name: Clone
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch "${GITHUB_REF_NAME}" "https://x-access-token:${GITHUB_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" work
+      - name: Run heartbeat
+        working-directory: work
+        run: python3 github_connector.py
